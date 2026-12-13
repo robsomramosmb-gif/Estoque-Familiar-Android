@@ -7,7 +7,7 @@ import android.graphics.Color
 import android.graphics.Typeface
 import android.view.*
 import android.widget.*
-import com.google.android.gms.codescanner.GmsBarcodeScanning
+import com.google.mlkit.vision.codescanner.GmsBarcodeScanning
 import org.json.JSONArray
 import org.json.JSONObject
 import java.net.URL
