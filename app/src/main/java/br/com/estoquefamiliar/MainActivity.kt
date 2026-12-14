@@ -43,12 +43,63 @@ class MainActivity : Activity() {
  private fun fmt(n:Double)=if(n==n.toLong().toDouble())n.toLong().toString() else String.format(Locale("pt","BR"),"%.2f",n)
  private fun load(){products.clear();val s=prefs.getString("catalog",null);if(s==null){seed.forEachIndexed{idx,v->val a=v.split("|");products.add(Product("p$idx",a[0],a[1],a[2].toDouble(),category=if(idx<24)"Alimentos" else "Limpeza e higiene"))};saveCatalog()}else{val a=JSONArray(s);for(i in 0 until a.length()){val j=a.getJSONObject(i);products.add(Product(j.getString("id"),j.getString("name"),j.getString("unit"),j.getDouble("target"),j.optString("barcode"),j.optString("category","Alimentos"),j.optString("expiry")))}}}
  private fun saveCatalog(){val a=JSONArray();products.forEach{a.put(JSONObject().put("id",it.id).put("name",it.name).put("unit",it.unit).put("target",it.target).put("barcode",it.barcode).put("category",it.category).put("expiry",it.expiry))};prefs.edit().putString("catalog",a.toString()).apply()}
- private fun label(t:String,size:Float=16f,bold:Boolean=false){val v=TextView(this);v.text=t;v.textSize=size;v.setTextColor(dark);v.setPadding(5,10,5,10);if(bold)v.setTypeface(null,Typeface.BOLD);body.addView(v)}
- private fun btn(t:String,click:()->Unit){val b=Button(this);b.text=t;b.isAllCaps=false;b.setTextColor(green);b.setOnClickListener{click()};body.addView(b)}
- private fun page(title:String){val sc=ScrollView(this);body=LinearLayout(this);body.orientation=1;body.setPadding(22,22,22,36);body.setBackgroundColor(pale);sc.addView(body);setContentView(sc);label(title,25f,true)}
- private fun nav(){btn("⌂ Início"){home()};btn("▤ Lista de compras"){shopping()};btn("▣ Produtos"){catalog()}}
+ private val white=Color.WHITE
+ private val muted=Color.rgb(105,121,115)
+ private fun dp(n:Int)=(n*resources.displayMetrics.density).toInt()
+ private fun shape(color:Int,radius:Int=16):android.graphics.drawable.GradientDrawable=android.graphics.drawable.GradientDrawable().apply{setColor(color);cornerRadius=dp(radius).toFloat()}
+ private fun textView(t:String,size:Float=16f,bold:Boolean=false,color:Int=dark):TextView=TextView(this).apply{text=t;textSize=size;setTextColor(color);if(bold)setTypeface(null,Typeface.BOLD);gravity=Gravity.CENTER_VERTICAL}
+ private fun label(t:String,size:Float=16f,bold:Boolean=false){val v=textView(t,size,bold);v.setPadding(dp(2),dp(9),dp(2),dp(9));body.addView(v)}
+ private fun btn(t:String,click:()->Unit){val b=TextView(this).apply{text=t;textSize=15f;setTextColor(green);gravity=Gravity.CENTER_VERTICAL;setPadding(dp(17),dp(15),dp(12),dp(15));background=shape(white,14);setOnClickListener{click()}};body.addView(b,LinearLayout.LayoutParams(-1,-2).apply{bottomMargin=dp(9)})}
+ private fun page(title:String){val sc=ScrollView(this);sc.fillViewport=true;body=LinearLayout(this);body.orientation=1;body.setPadding(dp(18),dp(20),dp(18),dp(34));body.setBackgroundColor(pale);sc.addView(body);setContentView(sc);label(title,24f,true)}
+ private fun nav(){btn("⌂  Início"){home()};btn("🛒  Lista de compras"){shopping()};btn("▦  Produtos"){catalog()}}
  private fun move(n:Int){month+=n;if(month<0){month=11;year--};if(month>11){month=0;year++};home()}
- private fun home(){page("Estoque Familiar");label("${months[month]} de $year",23f,true);btn("◀ Mês anterior"){move(-1)};btn("Próximo mês ▶"){move(1)};val pending=products.count{!rec(it).has("remaining")};label("Produtos: ${products.size}  •  Sobras não conferidas: $pending",15f);label("1. Confira o que sobrou do mês anterior. 2. Veja a lista do mês. 3. Registre o que comprou.",15f);btn("✓ Conferir sobras deste mês"){checklist()};btn("🛒 Lista de compras"){shopping()};btn("▣ Catálogo de produtos"){catalog()};btn("▥ Ler código de barras"){scan()};btn("＋ Novo produto"){editProduct(null)};btn("📊 Histórico de gastos"){history()};btn("↗ Compartilhar lista"){shareList()};btn("⬇ Exportar backup"){backup()};btn("⬆ Importar backup"){importBackup()}}
+ private fun home(){
+  val sc=ScrollView(this).apply{fillViewport=true}
+  body=LinearLayout(this).apply{orientation=1;setPadding(dp(18),dp(24),dp(18),dp(32));setBackgroundColor(pale)}
+  sc.addView(body);setContentView(sc)
+  val brand=textView("ESTOQUE FAMILIAR",13f,true,green).apply{letterSpacing=0.12f}
+  body.addView(brand)
+  body.addView(textView("Sua casa organizada.",25f,true).apply{setPadding(0,dp(7),0,dp(20))})
+  val periodRow=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;gravity=Gravity.CENTER_VERTICAL;background=shape(white);setPadding(dp(10),dp(7),dp(10),dp(7))}
+  fun arrow(symbol:String,action:()->Unit)=textView(symbol,24f,true,green).apply{gravity=Gravity.CENTER;layoutParams=LinearLayout.LayoutParams(dp(44),dp(44));setOnClickListener{action()}}
+  periodRow.addView(arrow("‹"){move(-1)})
+  periodRow.addView(textView("${months[month]} de $year",18f,true).apply{gravity=Gravity.CENTER;layoutParams=LinearLayout.LayoutParams(0,dp(44),1f)})
+  periodRow.addView(arrow("›"){move(1)})
+  body.addView(periodRow)
+  val pending=products.count{!rec(it).has("remaining")}
+  val totalBuy=products.count{toBuy(it)>0}
+  val stats=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;setPadding(0,dp(16),0,dp(12))}
+  fun stat(number:String,caption:String):LinearLayout{
+   val card=LinearLayout(this).apply{orientation=1;background=shape(white);setPadding(dp(13),dp(15),dp(8),dp(15))}
+   card.addView(textView(number,26f,true,green))
+   card.addView(textView(caption,12f,false,muted).apply{setPadding(0,dp(4),0,0)})
+   return card
+  }
+  listOf(("${products.size}" to "Produtos"),("$pending" to "A conferir"),("$totalBuy" to "Para comprar")).forEachIndexed{index,pair->stats.addView(stat(pair.first,pair.second),LinearLayout.LayoutParams(0,-2,1f).apply{if(index<2)rightMargin=dp(8)})}
+  body.addView(stats)
+  body.addView(textView("O que deseja fazer?",19f,true).apply{setPadding(0,dp(11),0,dp(12))})
+  fun action(icon:String,title:String,subtitle:String,primary:Boolean=false,click:()->Unit){
+   val card=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;gravity=Gravity.CENTER_VERTICAL;background=shape(if(primary)green else white);setPadding(dp(16),dp(15),dp(12),dp(15));setOnClickListener{click()}}
+   card.addView(textView(icon,25f).apply{gravity=Gravity.CENTER;layoutParams=LinearLayout.LayoutParams(dp(42),dp(48))})
+   val copy=LinearLayout(this).apply{orientation=1;setPadding(dp(9),0,0,0)}
+   copy.addView(textView(title,16f,true,if(primary)white else dark))
+   copy.addView(textView(subtitle,12f,false,if(primary)Color.rgb(215,239,228) else muted).apply{setPadding(0,dp(4),0,0)})
+   card.addView(copy,LinearLayout.LayoutParams(0,-2,1f))
+   card.addView(textView("›",24f,false,if(primary)white else muted))
+   body.addView(card,LinearLayout.LayoutParams(-1,-2).apply{bottomMargin=dp(10)})
+  }
+  action("✓","Conferir estoque","$pending produtos aguardando conferência",true){checklist()}
+  action("🛒","Lista de compras","Veja o que precisa comprar"){shopping()}
+  body.addView(textView("Gerenciar",19f,true).apply{setPadding(0,dp(15),0,dp(12))})
+  action("▦","Meus produtos","Consulte e edite o catálogo"){catalog()}
+  action("▥","Ler código de barras","Cadastre um produto pela câmera"){scan()}
+  action("+","Adicionar produto","Inclua um item no estoque"){editProduct(null)}
+  body.addView(textView("Mais opções",19f,true).apply{setPadding(0,dp(15),0,dp(12))})
+  action("▤","Histórico de gastos","Consulte os meses anteriores"){history()}
+  action("↗","Compartilhar lista","Envie suas compras"){shareList()}
+  action("↓","Exportar backup","Salve uma cópia dos dados"){backup()}
+  action("↑","Importar backup","Restaurar dados salvos"){importBackup()}
+ }
  private fun checklist(){page("Sobras — ${months[month]}");nav();label("Informe o estoque físico restante. Ele será transferido para o mês seguinte quando você o abrir.");products.forEach{p->btn("${p.name}  •  ${if(rec(p).has("remaining"))fmt(remaining(p))+" "+p.unit else "Pendente"}"){number("Sobrou de ${p.name} (${p.unit})",remaining(p)){setField(p,"remaining",it);checklist()}}}}
  private fun shopping(){page("Compras — ${months[month]}");nav();val previousPending=products.count{p->val (y,m)=previous();!((state(y,m).optJSONObject(p.id)?:JSONObject()).has("remaining"))};if(previousPending>0)label("⚠ $previousPending produtos sem conferência no mês anterior. As compras podem estar superestimadas.",14f,true);var total=0.0;products.forEach{p->val q=toBuy(p);val bought=field(p,"bought");val price=field(p,"price");total+=bought*price;if(q>0||bought>0){label("${p.name} • Comprar ${fmt(q)} ${p.unit} • Comprado ${fmt(bought)} ${p.unit}",16f,true);btn("Registrar compra / preço"){purchase(p)}}};label("Total registrado: R$ ${fmt(total)}",20f,true);btn("Compartilhar lista"){shareList()}}
  private fun purchase(p:Product){val box=LinearLayout(this);box.orientation=1;box.setPadding(20,5,20,5);val qty=EditText(this);qty.hint="Quantidade comprada (${p.unit})";qty.inputType=8194;qty.setText(fmt(field(p,"bought")));box.addView(qty);val price=EditText(this);price.hint="Preço por unidade";price.inputType=8194;price.setText(fmt(field(p,"price")));box.addView(price);AlertDialog.Builder(this).setTitle(p.name).setView(box).setPositiveButton("Salvar"){_,_->val q=parse(qty.text.toString());val v=parse(price.text.toString());if(q!=null&&v!=null&&q>=0&&v>=0){setField(p,"bought",q);setField(p,"price",v);shopping()}else toast("Valores inválidos")}.setNegativeButton("Cancelar",null).show()}
