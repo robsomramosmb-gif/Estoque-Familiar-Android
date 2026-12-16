@@ -50,11 +50,11 @@ class MainActivity : Activity() {
  private fun textView(t:String,size:Float=16f,bold:Boolean=false,color:Int=dark):TextView=TextView(this).apply{text=t;textSize=size;setTextColor(color);if(bold)setTypeface(null,Typeface.BOLD);gravity=Gravity.CENTER_VERTICAL}
  private fun label(t:String,size:Float=16f,bold:Boolean=false){val v=textView(t,size,bold);v.setPadding(dp(2),dp(9),dp(2),dp(9));body.addView(v)}
  private fun btn(t:String,click:()->Unit){val b=TextView(this).apply{text=t;textSize=15f;setTextColor(green);gravity=Gravity.CENTER_VERTICAL;setPadding(dp(17),dp(15),dp(12),dp(15));background=shape(white,14);setOnClickListener{click()}};body.addView(b,LinearLayout.LayoutParams(-1,-2).apply{bottomMargin=dp(9)})}
- private fun page(title:String){val sc=ScrollView(this);sc.fillViewport=true;body=LinearLayout(this);body.orientation=1;body.setPadding(dp(18),dp(20),dp(18),dp(34));body.setBackgroundColor(pale);sc.addView(body);setContentView(sc);label(title,24f,true)}
+ private fun page(title:String){val sc=ScrollView(this);sc.isFillViewport=true;body=LinearLayout(this);body.orientation=1;body.setPadding(dp(18),dp(20),dp(18),dp(34));body.setBackgroundColor(pale);sc.addView(body);setContentView(sc);label(title,24f,true)}
  private fun nav(){btn("⌂  Início"){home()};btn("🛒  Lista de compras"){shopping()};btn("▦  Produtos"){catalog()}}
  private fun move(n:Int){month+=n;if(month<0){month=11;year--};if(month>11){month=0;year++};home()}
  private fun home(){
-  val sc=ScrollView(this).apply{fillViewport=true}
+  val sc=ScrollView(this).apply{isFillViewport=true}
   body=LinearLayout(this).apply{orientation=1;setPadding(dp(18),dp(24),dp(18),dp(32));setBackgroundColor(pale)}
   sc.addView(body);setContentView(sc)
   val brand=textView("ESTOQUE FAMILIAR",13f,true,green).apply{letterSpacing=0.12f}
